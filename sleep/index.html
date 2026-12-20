@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>净睡</title>
+<style>
+  :root, [data-theme="light"] {
+    --bg: #F6F3EE;
+    --card: #FCFBF8;
+    --block: #F4F0E8;
+    --hairline: rgba(45,42,38,0.08);
+    --text: #2D2A26;
+    --clock: #524C45;
+    --text2: #7A746B;
+    --text3: #A39C92;
+    --green: #488B7A;
+    --green-bg: rgba(72,139,122,0.12);
+    --orange: #C68443;
+    --orange-bg: rgba(198,132,67,0.13);
+    --red: #C56058;
+    --red-bg: rgba(197,96,88,0.13);
+    --main-btn-bg: #2D2A26;
+    --main-btn-text: #FCFBF8;
+    --shadow: 0 24px 60px rgba(45,42,38,0.12), 0 4px 16px rgba(45,42,38,0.06);
+  }
+  [data-theme="dark"] {
+    --bg: #161513;
+    --card: #1E1D1A;
+    --block: #272521;
+    --hairline: rgba(234,229,221,0.09);
+    --text: #EAE5DD;
+    --clock: #EAE5DD;
+    --text2: #9C958B;
+    --text3: #6E685E;
+    --green: #5AA693;
+    --green-bg: rgba(90,166,147,0.14);
+    --orange: #D99B58;
+    --orange-bg: rgba(217,155,88,0.15);
+    --red: #C56058;
+    --red-bg: rgba(197,96,88,0.16);
+    --main-btn-bg: #EAE5DD;
+    --main-btn-text: #1E1D1A;
+    --shadow: 0 24px 60px rgba(0,0,0,0.45), 0 4px 16px rgba(0,0,0,0.3);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    transition: background .25s ease, color .25s ease;
+  }
+  button { font-family: inherit; font-variant-numeric: tabular-nums; }
+  .app-card {
+    width: 100%;
+    max-width: 1040px;
+    height: min(630px, calc(100vh - 48px));
+    background: var(--card);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: 60fr 40fr;
+    overflow: hidden;
+    transition: background .25s ease;
+  }
+  .col { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .col-left { padding: 22px 24px 18px; }
+  .col-right { padding: 22px 24px 20px; border-left: 1px solid var(--hairline); justify-content: space-between; }
+
+  /* ---- 左栏 ---- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; }
+  .brand-wrap { display: flex; align-items: baseline; gap: 12px; }
+  .brand { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+  .clock { font-size: 15.5px; color: var(--clock); }
+  .bj-label { font-size: 12px; color: var(--text3); margin-right: 6px; }
+  .top-actions { display: flex; gap: 10px; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: none; background: var(--block); color: var(--text2);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background .15s ease, color .15s ease;
+  }
+  .icon-btn:hover { background: var(--green-bg); color: var(--green); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  .status-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 18px; height: 24px;
+  }
+  .phase-capsule {
+    font-size: 12.5px; font-weight: 600; padding: 3px 12px; border-radius: 999px;
+    background: var(--green-bg); color: var(--green);
+    opacity: 0; transform: translateY(2px); transition: opacity .2s ease, transform .2s ease;
+  }
+  .phase-capsule.show { opacity: 1; transform: none; }
+  .phase-capsule.amber { background: var(--orange-bg); color: var(--orange); }
+  .phase-capsule.green { background: var(--green-bg); color: var(--green); }
+  .phase-capsule.red { background: var(--red-bg); color: var(--red); }
+  .hr-live { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text2); }
+  .hr-num { font-size: 16px; font-weight: 700; color: var(--text); }
+  .hr-unit { font-size: 12px; color: var(--text2); }
+  .breath-dot {
+    width: 9px; height: 9px; border-radius: 50%; background: var(--text3);
+    transition: background .2s ease;
+  }
+  .breath-dot.live { background: var(--green); animation: breath 1.6s ease-in-out infinite; }
+  .breath-dot.ring { background: var(--orange); animation: breath 1.6s ease-in-out infinite; }
+  @keyframes breath { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .55; } }
+
+  .timer-area { margin-top: 6px; }
+  .timer { font-size: 68px; font-weight: 300; line-height: 1.05; letter-spacing: 1px; color: var(--text); }
+  .subinfo { min-height: 20px; font-size: 13px; color: var(--text2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wake-flag { display: inline-flex; align-items: center; gap: 5px; margin-left: 12px; color: var(--orange); font-size: 12px; }
+  .wake-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); flex: none; }
+
+  .chart-wrap { flex: 1; min-height: 0; position: relative; margin-top: 10px; }
+  .chart-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ---- 右栏 ---- */
+  .right-top { display: flex; flex-direction: column; }
+  .seg { display: flex; background: var(--block); border-radius: 12px; padding: 4px; }
+  .seg button {
+    flex: 1; border: none; background: transparent; color: var(--text2);
+    font-size: 14px; font-weight: 600; padding: 8px 0; border-radius: 9px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .bt-ico { width: 14px; height: 14px; }
+  .seg button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .seg.locked button { cursor: not-allowed; opacity: .6; }
+
+  .device-area { margin-top: 14px; min-height: 0; }
+  .device-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--block); border-radius: 12px; padding: 11px 14px; font-size: 13.5px;
+  }
+  .device-name { display: flex; align-items: center; gap: 8px; color: var(--text2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .device-name.strong { color: var(--text); }
+  .device-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text3); flex: none; }
+  .device-dot.on { background: var(--green); animation: breath 1.6s ease-in-out infinite; }
+  .small-btn {
+    border: 1px solid var(--hairline); background: transparent; color: var(--text);
+    font-size: 12.5px; padding: 6px 12px; border-radius: 8px; cursor: pointer; flex: none;
+    transition: background .15s ease;
+  }
+  .small-btn:hover { background: var(--block); }
+  .device-bar.warn { color: var(--orange); }
+  .bt-hint { font-size: 12px; color: var(--text2); margin-top: 6px; line-height: 1.4; }
+  .scenario-box { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: var(--block); border-radius: 12px; padding: 6px; }
+  .scenario {
+    border: none; background: transparent; color: var(--text2);
+    font-size: 12.5px; padding: 7px 6px; border-radius: 8px; cursor: pointer; text-align: center;
+    transition: all .15s ease;
+  }
+  .scenario.active { background: var(--card); color: var(--green); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .scenario-note { font-size: 12px; color: var(--text3); margin-top: 8px; }
+
+  .divider { height: 1px; background: var(--hairline); margin: 16px 0; }
+
+  .params { min-height: 0; display: flex; flex-direction: column; gap: 15px; }
+  .params.locked { opacity: .55; pointer-events: none; }
+  .param-label { font-size: 13px; color: var(--text2); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+  .param-title { font-weight: 600; color: var(--text); }
+
+  .target-row { display: flex; align-items: center; gap: 10px; }
+  .step-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: none;
+    background: var(--block); color: var(--text2); font-size: 18px; cursor: pointer; line-height: 1; flex: none;
+    transition: background .15s ease, color .15s ease;
+  }
+  .step-btn:hover { background: var(--green-bg); color: var(--green); }
+  input[type=range] { flex: 1; -webkit-appearance: none; height: 4px; border-radius: 2px; background: var(--block); outline: none; }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--green); cursor: pointer; border: none;
+  }
+  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--green); cursor: pointer; border: none; }
+  .target-input-wrap { display: flex; align-items: baseline; gap: 5px; }
+  .num-unit { font-size: 12px; color: var(--text2); }
+  .num-input {
+    width: 44px; border: none; background: transparent; color: var(--text);
+    font-size: 20px; font-weight: 700; text-align: right; padding: 0; border-radius: 6px;
+    outline: none; -moz-appearance: textfield; border-bottom: 1.5px dashed transparent;
+  }
+  .num-input::-webkit-outer-spin-button, .num-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .num-input:hover, .num-input:focus { background: var(--green-bg); border-bottom: 1.5px dashed var(--green); }
+
+  .latest-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .latest-left { display: flex; align-items: center; gap: 10px; }
+  .switch { position: relative; width: 40px; height: 22px; flex: none; cursor: pointer; }
+  .switch input { display: none; }
+  .switch .track { position: absolute; inset: 0; background: var(--block); border-radius: 999px; transition: background .2s ease; }
+  .switch .thumb { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  .switch input:checked + .track { background: var(--green); }
+  .switch input:checked + .track + .thumb { transform: translateX(18px); }
+  .time-capsule {
+    position: relative; border: 1px solid var(--hairline); background: var(--block); color: var(--text);
+    font-size: 13.5px; font-weight: 600; padding: 7px 13px; border-radius: 9px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: opacity .15s ease;
+  }
+  .time-capsule .clock-ico { width: 14px; height: 14px; }
+  .time-capsule.disabled { opacity: .45; pointer-events: none; }
+  .time-capsule .nextday { font-size: 11px; color: var(--orange); font-weight: 600; margin-left: 5px; }
+
+  .conflict { display: none; font-size: 12.5px; color: var(--orange); background: var(--orange-bg); border-radius: 8px; padding: 8px 10px; margin-top: 8px; line-height: 1.4; }
+  .conflict.show { display: block; }
+
+  .main-btn-wrap { padding-top: 14px; }
+  .main-btn {
+    width: 100%; border: none; background: var(--main-btn-bg); color: var(--main-btn-text);
+    font-size: 15.5px; font-weight: 600; padding: 15px 0; border-radius: 13px; cursor: pointer;
+    transition: transform .08s ease, background .2s ease;
+  }
+  .main-btn:active { transform: scale(0.985); }
+  .main-btn.early { background: transparent; color: var(--text); border: 1px solid var(--hairline); font-weight: 500; }
+  .main-btn.stop { background: var(--green); color: #FCFBF8; animation: pulseGlow 1.8s ease-in-out infinite; }
+  @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(72,139,122,0.45); } 50% { box-shadow: 0 0 0 12px rgba(72,139,122,0); } }
+
+  /* ---- 抽屉 ---- */
+  .drawer-overlay {
+    position: fixed; inset: 0; background: rgba(20,18,16,0.35); opacity: 0; pointer-events: none;
+    transition: opacity .25s ease; z-index: 40;
+  }
+  .drawer-overlay.show { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(390px, 92vw);
+    background: var(--card); box-shadow: -18px 0 50px rgba(0,0,0,0.18);
+    transform: translateX(100%); transition: transform .28s cubic-bezier(.22,.8,.32,1);
+    z-index: 50; display: flex; flex-direction: column; padding: 20px 18px;
+  }
+  .drawer.show { transform: translateX(0); }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .drawer-title { font-size: 16px; font-weight: 700; }
+  .drawer-close { border: none; background: var(--block); color: var(--text2); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 16px; line-height: 1; }
+  .summary-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .sum-card { background: var(--block); border-radius: 12px; padding: 10px 8px; text-align: center; }
+  .sum-card .v { font-size: 15px; font-weight: 700; color: var(--text); }
+  .sum-card .k { font-size: 11px; color: var(--text2); margin-top: 3px; }
+  .record-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0; padding-right: 2px; }
+  .record { background: transparent; border-radius: 0; padding: 12px 2px; cursor: pointer; border-bottom: 1px solid var(--hairline); }
+  .record .r1 { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+  .record .r-date { color: var(--text); font-weight: 600; }
+  .record .r-tag { font-size: 11px; color: var(--text2); }
+  .record .r-tag.end { padding: 2px 8px; border-radius: 6px; background: var(--green-bg); color: var(--green); font-weight: 600; }
+  .record .r-tag.sample { background: var(--hairline); color: var(--text3); padding: 2px 8px; border-radius: 6px; }
+  .record .r-tag.real { background: var(--hairline); color: var(--text3); padding: 2px 8px; border-radius: 6px; }
+  .record .r2 { font-size: 12px; color: var(--text2); margin-top: 4px; }
+  .record .detail { display: none; margin-top: 12px; border-top: 1px solid var(--hairline); padding-top: 12px; }
+  .record.open .detail { display: block; }
+  .mini-chart { width: 100%; height: 56px; background: var(--card); border-radius: 8px; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .metric { text-align: center; }
+  .metric .v { font-size: 13px; font-weight: 700; }
+  .metric .k { font-size: 10.5px; color: var(--text3); }
+  .detail-actions { display: flex; gap: 8px; }
+  .detail-actions button {
+    flex: 1; border: 1px solid var(--hairline); background: transparent; color: var(--text2);
+    font-size: 12px; padding: 7px 0; border-radius: 8px; cursor: pointer;
+  }
+  .detail-actions button:hover { background: var(--block); }
+  .detail-actions button.danger { color: var(--red); }
+  .drawer-bottom { display: flex; gap: 8px; margin-top: 14px; }
+  .drawer-bottom button {
+    flex: 1; border: 1px solid var(--hairline); background: transparent; color: var(--text2);
+    font-size: 13px; padding: 11px 0; border-radius: 10px; cursor: pointer;
+  }
+  .drawer-bottom button:hover { background: var(--block); }
+  .drawer-bottom button.danger { color: var(--red); }
+  .empty-hint { text-align: center; color: var(--text3); font-size: 13px; padding: 30px 0; }
+
+  /* ---- 时间滚轴选择器（居中模态） ---- */
+  .picker-overlay {
+    position: fixed; inset: 0; background: rgba(20,18,16,0.35); backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 60;
+  }
+  .picker-overlay.show { opacity: 1; pointer-events: auto; }
+  .picker {
+    position: fixed; top: 50%; left: 50%; z-index: 61;
+    transform: translate(-50%, -50%) scale(.96);
+    background: var(--card); border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.3); padding: 18px; width: 280px;
+    opacity: 0; pointer-events: none; transition: opacity .22s ease, transform .22s ease;
+  }
+  .picker.show { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+  .picker-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .picker-title { font-size: 15px; font-weight: 700; }
+  .picker-close { border: none; background: transparent; color: var(--text2); font-size: 16px; cursor: pointer; line-height: 1; }
+  .picker-body { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .picker-colon { font-size: 22px; font-weight: 700; color: var(--text2); }
+  .picker-col { position: relative; width: 62px; height: 170px; overflow: hidden; border-radius: 10px; }
+  .picker-scroll { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; scroll-snap-type: y mandatory; }
+  .picker-scroll::-webkit-scrollbar { display: none; }
+  .picker-item {
+    height: 34px; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: var(--text3); cursor: pointer; user-select: none;
+    scroll-snap-align: center;
+  }
+  .picker-spacer { scroll-snap-align: none; }
+  .picker-item.sel { color: var(--text); font-weight: 700; font-size: 18px; }
+  .picker-mask { position: absolute; left: 0; right: 0; height: 60px; pointer-events: none; }
+  .picker-mask.top { top: 0; background: linear-gradient(var(--card), rgba(0,0,0,0)); }
+  .picker-mask.bottom { bottom: 0; background: linear-gradient(rgba(0,0,0,0), var(--card)); }
+  .picker-bar { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); height: 34px; background: var(--block); border-radius: 8px; pointer-events: none; }
+  .picker-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .picker-actions button {
+    flex: 1; border: none; font-size: 13px; padding: 9px 0; border-radius: 9px; cursor: pointer;
+  }
+  .picker-cancel { background: var(--block); color: var(--text2); }
+  .picker-ok { background: var(--green); color: #fff; }
+
+  @media (max-width: 860px) {
+    body { align-items: flex-start; padding: 12px; }
+    .app-card { height: auto; grid-template-columns: 1fr; }
+    .col-right { border-left: none; border-top: 1px solid var(--hairline); }
+    .chart-wrap { height: 200px; flex: none; }
+    .timer { font-size: 54px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-card" id="appCard">
+  <!-- 左栏 -->
+  <div class="col col-left">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand">净睡</div>
+        <div class="clock"><span class="bj-label">北京时间</span><span id="clock">--:--:--</span></div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="historyBtn" title="午睡记录">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </button>
+        <button class="icon-btn" id="themeBtn" title="日/夜护眼切换">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="status-row">
+      <div class="phase-capsule" id="phaseCapsule"></div>
+      <div class="hr-live">
+        <span class="breath-dot" id="breathDot"></span>
+        <span class="hr-num" id="hrLive">--</span><span class="hr-unit">bpm</span>
+      </div>
+    </div>
+
+    <div class="timer-area">
+      <div class="timer" id="timer">25:00</div>
+      <div class="subinfo" id="subinfo"></div>
+    </div>
+
+    <div class="chart-wrap" id="chartWrap">
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+
+  <!-- 右栏 -->
+  <div class="col col-right">
+    <div class="right-top">
+      <div class="seg" id="seg">
+        <button data-mode="bt" class="active"><svg class="bt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>蓝牙手表</button>
+        <button data-mode="sim">模拟演示</button>
+      </div>
+
+      <div class="device-area" id="deviceArea"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="params" id="params">
+      <div>
+        <div class="param-label">
+          <span class="param-title">目标净睡</span>
+          <div class="target-input-wrap">
+            <input class="num-input" id="targetInput" type="number" min="5" max="90" step="1" value="25">
+            <span class="num-unit">分钟</span>
+          </div>
+        </div>
+        <div class="target-row">
+          <button class="step-btn" id="minusBtn">−</button>
+          <input type="range" id="targetSlider" min="5" max="90" step="1" value="25">
+          <button class="step-btn" id="plusBtn">+</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="latest-row">
+          <div class="latest-left">
+            <span class="param-title">最晚起床</span>
+            <label class="switch">
+              <input type="checkbox" id="latestSwitch">
+              <span class="track"></span><span class="thumb"></span>
+            </label>
+          </div>
+          <button class="time-capsule disabled" id="timeCapsule"><svg class="clock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="tc-time">--:--</span><span class="nextday" id="nextdayTag" style="display:none">次日</span></button>
+        </div>
+        <div class="conflict" id="conflict"></div>
+      </div>
+    </div>
+
+    <div class="main-btn-wrap">
+      <button class="main-btn" id="mainBtn">开始午睡</button>
+    </div>
+  </div>
+</div>
+
+<!-- 历史抽屉 -->
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="drawer-title">午睡记录</div>
+    <button class="drawer-close" id="drawerClose">✕</button>
+  </div>
+  <div class="summary-cards">
+    <div class="sum-card"><div class="v" id="sumBaseline">--</div><div class="k">参考静卧基线</div></div>
+    <div class="sum-card"><div class="v" id="sumOnset">--</div><div class="k">平均入睡耗时</div></div>
+    <div class="sum-card"><div class="v" id="sumNet">0 次</div><div class="k">累计净睡</div></div>
+  </div>
+  <div class="record-list" id="recordList"></div>
+  <div class="drawer-bottom">
+    <button id="exportAllBtn">导出全部记录 (CSV)</button>
+    <button id="clearAllBtn" class="danger">清空全部</button>
+  </div>
+</aside>
+
+<!-- 时间滚轴选择器 -->
+<div class="picker-overlay" id="pickerOverlay"></div>
+<div class="picker" id="picker">
+  <div class="picker-head">
+    <div class="picker-title">选择最晚起床时间</div>
+    <button class="picker-close" id="pickerClose">✕</button>
+  </div>
+  <div class="picker-body">
+    <div class="picker-col" id="hourCol">
+      <div class="picker-bar"></div>
+      <div class="picker-scroll" id="hourScroll"></div>
+      <div class="picker-mask top"></div>
+      <div class="picker-mask bottom"></div>
+    </div>
+    <div class="picker-colon">:</div>
+    <div class="picker-col" id="minCol">
+      <div class="picker-bar"></div>
+      <div class="picker-scroll" id="minScroll"></div>
+      <div class="picker-mask top"></div>
+      <div class="picker-mask bottom"></div>
+    </div>
+  </div>
+  <div class="picker-actions">
+    <button class="picker-cancel" id="pickerCancel">取消</button>
+    <button class="picker-ok" id="pickerOk">确定</button>
+  </div>
+</div>
+
+<audio id="alarmAudioEl" loop preload="auto">
+  <source src="./alarm.m4a" type="audio/mp4">
+  <source src="./alarm.mp3" type="audio/mpeg">
+  <source src="./alarm.mp4" type="audio/mp4">
+</audio>
+
+<script>
+"use strict";
+/* ============ 工具 ============ */
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const pad = (n) => String(n).padStart(2, '0');
+const BEIJING_OFFSET = 8 * 3600 * 1000;
+
+function bjParts(ms) {
+  const d = new Date(ms + BEIJING_OFFSET);
+  return { h: d.getUTCHours(), m: d.getUTCMinutes(), s: d.getUTCSeconds() };
+}
+function bjClockStr(ms) {
+  const p = bjParts(ms);
+  return pad(p.h) + ':' + pad(p.m) + ':' + pad(p.s);
+}
+function bjHMStr(ms) {
+  const p = bjParts(ms);
+  return pad(p.h) + ':' + pad(p.m);
+}
+function bjDateStr(ms) {
+  const d = new Date(ms + BEIJING_OFFSET);
+  return pad(d.getUTCMonth()+1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+}
+function bjFullStr(ms) {
+  const d = new Date(ms + BEIJING_OFFSET);
+  return d.getUTCFullYear() + '-' + pad(d.getUTCMonth()+1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds());
+}
+function smoothstep(a, b, x) {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+/* ============ 状态 ============ */
+const state = {
+  theme: 'light',
+  mode: 'bt',
+  simScenario: '实测回放',
+  phase: 'standby',           // standby | calibrating | waiting | sleeping | ringing
+  targetMin: 25,
+  latestWakeEnabled: false,
+  latestWakeHM: { h: 0, m: 0 },
+  // 蓝牙
+  device: null, server: null, charHR: null,
+  btConnected: false, btConnecting: false, btHint: null,
+  lastHR: null, lastRR: [], rrBuffer: [], rmssd: null,
+  // 会话
+  napStartWall: 0,
+  sessionPts: [],            // {t(相对开始秒), wall, hr, rr}
+  previewPts: [],            // {wall, hr} 最近120秒
+  baseline: null, threshold: null,
+  calibStartSec: 0,
+  baselineLockedSec: 0,
+  onsetPoint: null,          // {t, hr}
+  confirmWall: 0, sleepOnsetWall: 0, confirmSec: null,
+  remainingSec: 0,
+  deadlineTargetMs: null,     // 开启最晚起床时锁定的绝对时间戳
+  lastSummary: null,
+  endType: null,
+  receivedValidHR: false,
+  // 模拟
+  simBaseline: null, simThreshold: null, simLastT: 0, simLiveTip: null,
+  // 闹铃
+  alarmRamping: false, alarmPlaying: false, rampTimer: null, vibrateTimer: null,
+  webAudioCtx: null, webAudioNodes: null, audioFailed: false, audioMissing: false,
+  // 其它
+  wakeLock: null,
+  keepaliveTimer: null,
+  chartDirty: true,
+};
+
+const els = {
+  clock: $('clock'), phaseCapsule: $('phaseCapsule'), breathDot: $('breathDot'), hrLive: $('hrLive'),
+  timer: $('timer'), subinfo: $('subinfo'), chart: $('chart'), chartWrap: $('chartWrap'),
+  seg: $('seg'), deviceArea: $('deviceArea'), params: $('params'),
+  targetInput: $('targetInput'), targetSlider: $('targetSlider'), minusBtn: $('minusBtn'), plusBtn: $('plusBtn'),
+  latestSwitch: $('latestSwitch'), timeCapsule: $('timeCapsule'), nextdayTag: $('nextdayTag'), conflict: $('conflict'),
+  mainBtn: $('mainBtn'), themeBtn: $('themeBtn'), historyBtn: $('historyBtn'),
+  themeIconSun: $('themeIconSun'), themeIconMoon: $('themeIconMoon'),
+  drawer: $('drawer'), drawerOverlay: $('drawerOverlay'), drawerClose: $('drawerClose'),
+  recordList: $('recordList'), sumBaseline: $('sumBaseline'), sumOnset: $('sumOnset'), sumNet: $('sumNet'),
+  exportAllBtn: $('exportAllBtn'), clearAllBtn: $('clearAllBtn'),
+  picker: $('picker'), pickerOverlay: $('pickerOverlay'), pickerClose: $('pickerClose'),
+  hourCol: $('hourCol'), minCol: $('minCol'),
+  hourScroll: $('hourScroll'), minScroll: $('minScroll'),
+  pickerCancel: $('pickerCancel'), pickerOk: $('pickerOk'),
+  alarmAudioEl: $('alarmAudioEl'),
+};
+
+/* ============ 主题 ============ */
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  els.themeIconSun.style.display = state.theme === 'light' ? 'none' : 'block';
+  els.themeIconMoon.style.display = state.theme === 'light' ? 'block' : 'none';
+}
+els.themeBtn.addEventListener('click', () => {
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  applyTheme();
+  state.chartDirty = true;
+});
+
+/* ============ 北京时间 & 墙钟保活 ============ */
+const BJ_FMT = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function clockTick() {
+  els.clock.textContent = BJ_FMT.format(Date.now());
+  updateTimerDisplay();
+  checkFallbackWake();
+  updateConflict();
+}
+setInterval(clockTick, 1000);
+clockTick();
+
+/* ============ 计时显示 ============ */
+function fmtMMSS(sec) {
+  sec = Math.max(0, Math.round(sec));
+  return pad(Math.floor(sec/60)) + ':' + pad(sec%60);
+}
+function subInfoHTML(text) {
+  let s = text;
+  if (state.latestWakeEnabled) {
+    const tag = isNextDay(state.latestWakeHM.h, state.latestWakeHM.m) ? '次日 ' : '';
+    s += '<span class="wake-flag"><span class="wake-dot"></span>最晚 ' + tag + pad(state.latestWakeHM.h) + ':' + pad(state.latestWakeHM.m) + ' 必叫醒</span>';
+  }
+  return s;
+}
+function updateTimerDisplay() {
+  if (state.phase === 'standby') {
+    els.timer.textContent = fmtMMSS(state.targetMin * 60);
+    if (state.lastSummary) {
+      els.subinfo.textContent = state.lastSummary;
+    } else if (state.latestWakeEnabled) {
+      const w = computeWakeWall(state.latestWakeHM.h, state.latestWakeHM.m);
+      const tag = isNextDay(state.latestWakeHM.h, state.latestWakeHM.m) ? '次日 ' : '';
+      els.subinfo.textContent = '最晚 ' + tag + bjHMStr(w) + ' 必叫醒';
+    } else {
+      els.subinfo.innerHTML = '';
+    }
+  } else if (state.mode === 'sim' && state.simScenario === '实测回放' && (state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping')) {
+    const vt = (Date.now() - state.napStartWall) / 1000;
+    const dataT = clamp((vt / REPLAY_WALL_SEC) * 2461, 0, 2461);
+    if (state.phase === 'sleeping') {
+      els.timer.textContent = fmtMMSS(state.remainingSec);
+      els.subinfo.innerHTML = subInfoHTML('已识别入睡点，净睡倒计时中');
+    } else {
+      els.timer.textContent = fmtMMSS(dataT);
+      els.subinfo.innerHTML = subInfoHTML(state.phase === 'calibrating' ? '实测回放 · 静卧校准中' : '等待入睡 · 目标 ' + state.targetMin + ' 分钟');
+    }
+  } else if (state.mode === 'sim' && (state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping')) {
+    const vt = (Date.now() - state.napStartWall) / 1000;
+    const v = simVirtualState(vt);
+    if (state.phase === 'sleeping') {
+      els.timer.textContent = fmtMMSS(v.remainingSec);
+      els.subinfo.innerHTML = subInfoHTML('已识别入睡点，净睡倒计时中');
+    } else {
+      els.timer.textContent = fmtMMSS(v.lyingSec);
+      els.subinfo.innerHTML = subInfoHTML(state.phase === 'calibrating' ? '静卧校准中' : '等待入睡 · 目标 ' + state.targetMin + ' 分钟');
+    }
+  } else if (state.phase === 'calibrating') {
+    els.timer.textContent = fmtMMSS((Date.now() - state.napStartWall) / 1000);
+    els.subinfo.innerHTML = subInfoHTML('静卧校准中');
+  } else if (state.phase === 'waiting') {
+    els.timer.textContent = fmtMMSS((Date.now() - state.napStartWall) / 1000);
+    els.subinfo.innerHTML = subInfoHTML('等待入睡 · 目标 ' + state.targetMin + ' 分钟');
+  } else if (state.phase === 'sleeping') {
+    els.timer.textContent = fmtMMSS(state.remainingSec);
+    els.subinfo.innerHTML = subInfoHTML('已识别入睡点，净睡倒计时中');
+  } else if (state.phase === 'ringing') {
+    els.timer.textContent = '00:00';
+    els.subinfo.innerHTML = '';
+  }
+}
+
+function updatePhaseCapsule() {
+  const map = {
+    calibrating: '校准基线',
+    waiting: '等待入睡',
+    sleeping: '净睡中',
+    ringing: '已到点',
+  };
+  const txt = map[state.phase];
+  els.phaseCapsule.classList.remove('amber', 'green', 'red');
+  if (txt) {
+    els.phaseCapsule.textContent = txt;
+    els.phaseCapsule.classList.add('show');
+    if (state.phase === 'calibrating' || state.phase === 'waiting') els.phaseCapsule.classList.add('amber');
+    else if (state.phase === 'sleeping') els.phaseCapsule.classList.add('green');
+    else if (state.phase === 'ringing') els.phaseCapsule.classList.add('red');
+  } else {
+    els.phaseCapsule.classList.remove('show');
+  }
+}
+
+function updateBreath() {
+  const live = state.phase === 'ringing' ? 'ring' :
+    (state.btConnected || state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping') ? 'live' : '';
+  els.breathDot.className = 'breath-dot' + (live ? ' ' + live : '');
+}
+
+function updateMainBtn() {
+  els.mainBtn.classList.remove('early', 'stop');
+  if (state.phase === 'standby') {
+    els.mainBtn.textContent = '开始午睡';
+  } else if (state.phase === 'ringing') {
+    els.mainBtn.textContent = '停止闹钟';
+    els.mainBtn.classList.add('stop');
+  } else {
+    els.mainBtn.textContent = '提前结束';
+    els.mainBtn.classList.add('early');
+  }
+}
+
+function setLocked(locked) {
+  els.seg.classList.toggle('locked', locked);
+  els.params.classList.toggle('locked', locked);
+}
+
+/* ============ 数据源切换 ============ */
+els.seg.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn || state.phase !== 'standby') return;
+  if (btn.dataset.mode === state.mode) return;
+  state.mode = btn.dataset.mode;
+  state.sessionPts = [];
+  state.baseline = null; state.threshold = null;
+  state.onsetPoint = null; state.lastSummary = null;
+  state.previewPts = [];
+  state.simLiveTip = null;
+  if (state.mode === 'sim' || !state.btConnected) els.hrLive.textContent = '--';
+  renderSeg();
+  renderDeviceArea();
+  updateTimerDisplay();
+  state.chartDirty = true;
+});
+function renderSeg() {
+  els.seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+}
+function renderDeviceArea() {
+  if (state.mode === 'bt') {
+    els.deviceArea.innerHTML = renderBTDeviceBar();
+  } else {
+    els.deviceArea.innerHTML = renderSimArea();
+  }
+  bindDeviceArea();
+}
+function renderBTDeviceBar() {
+  const hint = state.btHint ? `<div class="bt-hint">${escapeHtml(state.btHint)}</div>` : '';
+  if (state.btConnected) {
+    const name = state.device && state.device.name ? state.device.name : '心率手表';
+    return `<div class="device-bar"><div class="device-name strong"><span class="device-dot on"></span><span>${escapeHtml(name)}</span></div><button class="small-btn" data-act="disconnect">断开</button></div>${hint}`;
+  }
+  if (state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping') {
+    return `<div class="device-bar warn"><div class="device-name">信号中断，正在自动重连…</div><button class="small-btn" data-act="reconnect">手动重连</button></div>${hint}`;
+  }
+  return `<div class="device-bar"><div class="device-name">未连接心率手表</div><button class="small-btn" data-act="connect">连接手表</button></div>${hint}`;
+}
+const SIM_NOTES = {
+  '实测回放': 'Watch Fit 2 真实午睡数据回放，呈现抗翻身重校准与精准入睡判定。',
+  '自然入眠': '平稳缓降，自然下穿入睡线并触发净睡倒计时。',
+  '辗转后眠': '先小幅回落，短暂思绪抬升后逐渐平缓入眠。',
+  '静卧未眠': '心率始终在入睡线上方小幅徘徊，最终兜底叫醒。',
+};
+function renderSimArea() {
+  const caps = ['实测回放', '自然入眠', '辗转后眠', '静卧未眠'].map(s =>
+    `<button class="scenario${s === state.simScenario ? ' active' : ''}" data-scen="${s}">${s}</button>`).join('');
+  return `<div class="scenario-box">${caps}</div><div class="scenario-note">${SIM_NOTES[state.simScenario]}</div>`;
+}
+function bindDeviceArea() {
+  els.deviceArea.querySelectorAll('[data-act]').forEach(b => {
+    b.addEventListener('click', () => {
+      const act = b.dataset.act;
+      if (act === 'connect' || act === 'reconnect') connectBT();
+      else if (act === 'disconnect') disconnectBT();
+    });
+  });
+  els.deviceArea.querySelectorAll('[data-scen]').forEach(b => {
+    b.addEventListener('click', () => {
+      if (state.phase !== 'standby') return;
+      if (b.dataset.scen === state.simScenario) return;
+      state.simScenario = b.dataset.scen;
+      state.sessionPts = [];
+      state.baseline = null; state.threshold = null;
+      state.onsetPoint = null; state.confirmSec = null;
+      state.lastSummary = null; state.simLiveTip = null;
+      els.hrLive.textContent = '--';
+      updateTimerDisplay();
+      state.chartDirty = true;
+      renderDeviceArea();
+    });
+  });
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ============ 目标净睡 ============ */
+function setTarget(v, writeInput) {
+  state.targetMin = clamp(Math.round(v), 5, 90);
+  if (writeInput) els.targetInput.value = state.targetMin;
+  els.targetSlider.value = state.targetMin;
+  updateTimerDisplay();
+  updateConflict();
+}
+els.targetSlider.addEventListener('input', () => setTarget(els.targetSlider.value, true));
+els.targetInput.addEventListener('input', () => {
+  const n = parseInt(els.targetInput.value, 10);
+  if (Number.isFinite(n) && n >= 5 && n <= 90) setTarget(n, false);
+});
+els.targetInput.addEventListener('change', () => {
+  const n = parseInt(els.targetInput.value, 10);
+  setTarget(Number.isFinite(n) ? n : state.targetMin, true);
+});
+els.targetInput.addEventListener('blur', () => {
+  const n = parseInt(els.targetInput.value, 10);
+  setTarget(Number.isFinite(n) ? n : state.targetMin, true);
+});
+els.minusBtn.addEventListener('click', () => setTarget(state.targetMin - 1, true));
+els.plusBtn.addEventListener('click', () => setTarget(state.targetMin + 1, true));
+
+/* ============ 最晚起床 ============ */
+function computeWakeWall(h, m) {
+  const now = Date.now();
+  const p = bjParts(now);
+  let remSec = (h * 60 + m - (p.h * 60 + p.m)) * 60 - p.s;
+  if (remSec <= 0) remSec += 24 * 3600;
+  return now + remSec * 1000;
+}
+function isNextDay(h, m) {
+  const now = Date.now();
+  const p = bjParts(now);
+  const todayTargetMs = now - (p.h * 3600 + p.m * 60 + p.s) * 1000 + (h * 3600 + m * 60) * 1000;
+  return todayTargetMs <= now;
+}
+function computeDefaultWake() {
+  const ms = Date.now() + (state.targetMin + 15) * 60000;
+  const ceil = Math.ceil(ms / 300000) * 300000;
+  const p = bjParts(ceil);
+  return { h: p.h, m: p.m };
+}
+function renderTimeCapsule() {
+  const svg = '<svg class="clock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  if (!state.latestWakeEnabled) {
+    els.timeCapsule.classList.add('disabled');
+    els.timeCapsule.innerHTML = svg + '<span class="tc-time">--:--</span><span class="nextday" id="nextdayTag" style="display:none">次日</span>';
+    return;
+  }
+  els.timeCapsule.classList.remove('disabled');
+  const { h, m } = state.latestWakeHM;
+  const next = isNextDay(h, m);
+  els.timeCapsule.innerHTML = svg + `<span class="tc-time">${pad(h)}:${pad(m)}</span><span class="nextday" id="nextdayTag"${next ? '' : ' style="display:none"'}>次日</span>`;
+}
+function updateConflict() {
+  if (!state.latestWakeEnabled || state.phase !== 'standby') {
+    els.conflict.classList.remove('show');
+    return;
+  }
+  const w = computeWakeWall(state.latestWakeHM.h, state.latestWakeHM.m);
+  const remMs = w - Date.now();
+  const remMin = remMs / 60000;
+  if (remMin < state.targetMin) {
+    const mins = remMs < 60000 ? '不足 1' : String(Math.floor(remMin));
+    els.conflict.textContent = `距 ${bjHMStr(w)} 仅剩 ${mins} 分钟，小于目标净睡时长，届时将提前叫醒`;
+    els.conflict.classList.add('show');
+  } else {
+    els.conflict.classList.remove('show');
+  }
+}
+els.latestSwitch.addEventListener('change', () => {
+  state.latestWakeEnabled = els.latestSwitch.checked;
+  if (state.latestWakeEnabled) {
+    state.latestWakeHM = computeDefaultWake();
+  }
+  renderTimeCapsule();
+  updateTimerDisplay();
+  updateConflict();
+});
+els.timeCapsule.addEventListener('click', () => {
+  if (!state.latestWakeEnabled || state.phase !== 'standby') return;
+  openPicker();
+});
+
+/* ---- 滚轴选择器 ---- */
+const ITEM_H = 34, PICKER_H = 170;
+function buildPickerCol(scrollEl, count, val) {
+  const spacer = (PICKER_H - ITEM_H) / 2;
+  scrollEl.innerHTML = `<div class="picker-spacer" style="height:${spacer}px"></div>` +
+    Array.from({length: count}, (_, i) => `<div class="picker-item" data-i="${i}">${pad(i)}</div>`).join('') +
+    `<div class="picker-spacer" style="height:${spacer}px"></div>`;
+  scrollEl.scrollTop = val * ITEM_H;
+  highlightPicker(scrollEl, val);
+}
+function highlightPicker(scrollEl, sel) {
+  scrollEl.querySelectorAll('.picker-item').forEach(it => {
+    it.classList.toggle('sel', +it.dataset.i === sel);
+  });
+}
+function bindDragScroll(scrollEl) {
+  let dragging = false, startY = 0, startTop = 0;
+  scrollEl.addEventListener('mousedown', (e) => {
+    dragging = true; startY = e.clientY; startTop = scrollEl.scrollTop;
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    scrollEl.scrollTop = startTop - (e.clientY - startY);
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+}
+function bindPickerScroll(scrollEl, count, onSel) {
+  let last = -1;
+  scrollEl.addEventListener('scroll', () => {
+    const idx = clamp(Math.round(scrollEl.scrollTop / ITEM_H), 0, count - 1);
+    if (idx !== last) { last = idx; highlightPicker(scrollEl, idx); onSel(idx); }
+  });
+  scrollEl.addEventListener('click', (e) => {
+    const it = e.target.closest('.picker-item');
+    if (it) scrollEl.scrollTo({ top: +it.dataset.i * ITEM_H, behavior: 'smooth' });
+  });
+  bindDragScroll(scrollEl);
+}
+let pickerHour = 0, pickerMin = 0;
+function openPicker() {
+  pickerHour = state.latestWakeHM.h;
+  pickerMin = state.latestWakeHM.m;
+  els.pickerOverlay.classList.add('show');
+  els.picker.classList.add('show');
+  buildPickerCol(els.hourScroll, 24, pickerHour);
+  buildPickerCol(els.minScroll, 60, pickerMin);
+}
+function closePicker() {
+  els.pickerOverlay.classList.remove('show');
+  els.picker.classList.remove('show');
+}
+bindPickerScroll(els.hourScroll, 24, (v) => { pickerHour = v; });
+bindPickerScroll(els.minScroll, 60, (v) => { pickerMin = v; });
+els.pickerOk.addEventListener('click', () => {
+  state.latestWakeHM = { h: pickerHour, m: pickerMin };
+  renderTimeCapsule();
+  updateTimerDisplay();
+  updateConflict();
+  closePicker();
+});
+els.pickerCancel.addEventListener('click', closePicker);
+els.pickerClose.addEventListener('click', closePicker);
+els.pickerOverlay.addEventListener('click', closePicker);
+
+/* ============ Web Bluetooth ============ */
+const HR_SERVICE = 'heart_rate';
+const HR_MEASUREMENT = 'heart_rate_measurement';
+
+async function connectBT() {
+  if (!navigator.bluetooth) {
+    alert('当前浏览器不支持 Web Bluetooth，请使用 Chrome/Edge 并通过 http://localhost 或 https:// 打开。');
+    return;
+  }
+  if (state.btConnecting) return;
+  state.btConnecting = true;
+  state.btHint = null;
+  renderDeviceArea();
+  try {
+    state.device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [HR_SERVICE] }],
+    });
+    await connectGatt();
+    state.btHint = null;
+  } catch (e) {
+    if (e.name !== 'NotFoundError') {
+      state.btHint = '连接失败：请确认手表已开启心率广播且未连接其他设备';
+    }
+  } finally {
+    state.btConnecting = false;
+    renderDeviceArea();
+  }
+}
+
+async function connectGatt() {
+  state.device.removeEventListener('gattserverdisconnected', onDisconnected);
+  state.device.addEventListener('gattserverdisconnected', onDisconnected);
+  state.server = await state.device.gatt.connect();
+  const service = await state.server.getPrimaryService(HR_SERVICE);
+  state.charHR = await service.getCharacteristic(HR_MEASUREMENT);
+  state.charHR.addEventListener('characteristicvaluechanged', onHRValue);
+  await state.charHR.startNotifications();
+  state.btConnected = true;
+  updateBreath();
+  renderDeviceArea();
+  state.chartDirty = true;
+}
+
+let reconnectTimer = null;
+function clearReconnectTimer() {
+  if (reconnectTimer) { clearInterval(reconnectTimer); reconnectTimer = null; }
+}
+function onDisconnected() {
+  state.btConnected = false;
+  state.server = null;
+  state.charHR = null;
+  updateBreath();
+  renderDeviceArea();
+  state.chartDirty = true;
+  // 运行中：每 3 秒静默自动重连
+  if (state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping') {
+    if (reconnectTimer) clearInterval(reconnectTimer);
+    reconnectTimer = setInterval(() => {
+      if (state.btConnected) { clearInterval(reconnectTimer); reconnectTimer = null; return; }
+      autoReconnect();
+    }, 3000);
+  }
+}
+async function autoReconnect() {
+  if (!state.device || state.btConnected) return;
+  try {
+    state.server = await state.device.gatt.connect();
+    const service = await state.server.getPrimaryService(HR_SERVICE);
+    state.charHR = await service.getCharacteristic(HR_MEASUREMENT);
+    state.charHR.addEventListener('characteristicvaluechanged', onHRValue);
+    await state.charHR.startNotifications();
+    state.btConnected = true;
+    clearReconnectTimer();
+    updateBreath();
+    renderDeviceArea();
+    state.chartDirty = true;
+  } catch (e) { /* 静默 */ }
+}
+
+async function disconnectBT() {
+  try {
+    if (state.charHR && state.server && state.server.connected) {
+      try { await state.charHR.stopNotifications(); } catch(_) {}
+    }
+    if (state.server && state.server.connected) state.server.disconnect();
+  } catch(_) {}
+  clearReconnectTimer();
+  state.btConnected = false; state.server = null; state.charHR = null;
+  state.previewPts = [];
+  els.hrLive.textContent = '--';
+  updateBreath();
+  renderDeviceArea();
+  state.chartDirty = true;
+}
+
+function parseHR(data) {
+  const flags = data.getUint8(0);
+  const hrIs16 = (flags & 0x01) !== 0;
+  const eePresent = (flags & 0x08) !== 0;
+  const rrPresent = (flags & 0x10) !== 0;
+  let offset = 1, hr;
+  if (hrIs16) { hr = data.getUint16(offset, true); offset += 2; }
+  else { hr = data.getUint8(offset); offset += 1; }
+  let energyExpended = null;
+  if (eePresent) { energyExpended = data.getUint16(offset, true); offset += 2; }
+  const rrIntervals = [];
+  if (rrPresent) {
+    while (offset + 1 < data.byteLength) {
+      const raw = data.getUint16(offset, true);
+      rrIntervals.push(Math.round(raw * 1000 / 1024));
+      offset += 2;
+    }
+  }
+  return { flags, hr, energyExpended, rrIntervals, rrPresent };
+}
+
+function computeRMSSD(rrList) {
+  if (rrList.length < 2) return null;
+  let sum = 0, n = 0;
+  for (let i = 1; i < rrList.length; i++) {
+    const d = rrList[i] - rrList[i-1];
+    sum += d * d; n++;
+  }
+  return n ? Math.sqrt(sum / n) : null;
+}
+
+function onHRValue(e) {
+  const data = e.target.value;
+  let parsed;
+  try { parsed = parseHR(data); } catch (_) { return; }
+  if (parsed.hr < 35 || parsed.hr > 210) return;
+  state.lastHR = parsed.hr;
+  if (parsed.rrPresent && parsed.rrIntervals.length) {
+    state.rrBuffer = state.rrBuffer.concat(parsed.rrIntervals).slice(-32);
+    state.rmssd = computeRMSSD(state.rrBuffer);
+  }
+  els.hrLive.textContent = parsed.hr;
+
+  const wall = Date.now();
+  // 待机预热预览缓冲（最近120秒）
+  if (state.phase === 'standby') {
+    state.previewPts.push({ wall, hr: parsed.hr });
+    const cutoff = wall - 120000;
+    state.previewPts = state.previewPts.filter(p => p.wall >= cutoff);
+  }
+  // 会话记录
+  if (state.phase !== 'standby' && state.phase !== 'ringing') {
+    state.receivedValidHR = true;
+    const t = (wall - state.napStartWall) / 1000;
+    state.sessionPts.push({ t, wall, hr: parsed.hr, rr: parsed.rrIntervals.length ? parsed.rrIntervals[parsed.rrIntervals.length-1] : null });
+    handleWaitingRecalibration(parsed.hr, t);
+    processCalibration();
+    if (state.phase === 'waiting') checkSleep();
+  }
+  state.chartDirty = true;
+}
+
+/* ============ 校准 / 入睡判定 ============ */
+function calcThreshold(baseline) {
+  return Math.round(baseline - Math.max(3, baseline * 0.065));
+}
+function handleWaitingRecalibration(hr, t) {
+  if (state.mode !== 'bt' || state.phase !== 'waiting') return;
+  // 体动重校准：仍在翻身/整理枕头/起身准备，立即重新静卧校准
+  if (hr >= state.baseline + Math.max(10, state.baseline * 0.16)) {
+    state.calibStartSec = t;
+    state.baseline = null;
+    state.threshold = null;
+    state.phase = 'calibrating';
+    updatePhaseCapsule();
+    updateBreath();
+    state.chartDirty = true;
+    return;
+  }
+  // 清醒平台自修正：无大波峰但长期稳定略高于基线，上修基线
+  const elapsed = (Date.now() - state.napStartWall) / 1000;
+  const win90 = state.sessionPts.filter(p => p.t >= state.baselineLockedSec && p.t >= elapsed - 90 && p.t <= elapsed);
+  if (win90.length < 2) return;
+  const span = win90[win90.length - 1].t - win90[0].t;
+  if (span < 85) return;
+  const vals90 = win90.map(p => p.hr);
+  if (stddev(vals90) > 2.2) return;
+  const med90 = median(vals90);
+  if (med90 < state.baseline + 2.5) return;
+  state.baseline = Math.round(med90);
+  state.threshold = calcThreshold(state.baseline);
+  state.baselineLockedSec = elapsed;
+}
+function processCalibration() {
+  if (state.phase !== 'calibrating') return;
+  const pts = state.sessionPts.filter(p => p.t >= state.calibStartSec);
+  const elapsed = (Date.now() - state.napStartWall) / 1000;
+  if (elapsed - state.calibStartSec < 20) return;
+  // 最近 40 秒滑动窗口
+  const win = pts.filter(p => p.t >= elapsed - 40 && p.t <= elapsed);
+  if (win.length < 8) return;
+  const vals = win.map(p => p.hr);
+  const half = Math.floor(vals.length / 2);
+  const front = median(vals.slice(0, half));
+  const back = median(vals.slice(half));
+  const std = stddev(vals);
+  const winMed = median(vals);
+  const recent60 = pts.filter(p => p.t >= elapsed - 60 && p.t <= elapsed).map(p => p.hr);
+  const peak60 = recent60.length ? Math.max(...recent60) : winMed;
+  if (Math.abs(front - back) <= 1.5 && std <= 2.5 && peak60 - winMed <= 8) {
+    state.baseline = Math.round(winMed);
+    lockBaseline();
+    return;
+  }
+  if (elapsed - state.calibStartSec >= 120) {
+    // 兜底：最平稳 30 秒子窗口
+    let best = null, bestStd = Infinity;
+    for (let i = 0; i + 8 <= pts.length; i++) {
+      const sub = pts.slice(i).filter(p => p.t <= pts[i].t + 30);
+      if (sub.length < 6) continue;
+      const s = stddev(sub.map(p => p.hr));
+      if (s < bestStd) { bestStd = s; best = sub; }
+    }
+    state.baseline = Math.round(median(best ? best.map(p => p.hr) : pts.map(p => p.hr)));
+    lockBaseline();
+  }
+}
+function lockBaseline() {
+  state.threshold = calcThreshold(state.baseline);
+  state.baselineLockedSec = (Date.now() - state.napStartWall) / 1000;
+  state.phase = 'waiting';
+  updatePhaseCapsule();
+  updateBreath();
+  state.chartDirty = true;
+}
+function median(arr) {
+  if (!arr.length) return 0;
+  const s = arr.slice().sort((a,b)=>a-b);
+  const m = Math.floor(s.length/2);
+  return s.length % 2 ? s[m] : (s[m-1]+s[m])/2;
+}
+function stddev(arr) {
+  if (arr.length < 2) return 0;
+  const m = arr.reduce((a,b)=>a+b,0)/arr.length;
+  return Math.sqrt(arr.reduce((a,b)=>a+(b-m)*(b-m),0)/arr.length);
+}
+function checkSleep() {
+  const pts = state.sessionPts;
+  const now = Date.now();
+  const elapsed = (now - state.napStartWall) / 1000;
+  // 条件1：最近 180 秒窗口跨度 >= 170 秒
+  const win = pts.filter(p => p.t >= elapsed - 180 && p.t <= elapsed && p.t >= state.baselineLockedSec);
+  if (!win.length) return;
+  const span = win[win.length-1].t - win[0].t;
+  if (span < 170) return;
+  const vals = win.map(p => p.hr);
+  const med = median(vals);
+  const below = vals.filter(v => v <= state.threshold + 0.5).length;
+  // 条件2：>=80% 点 <= threshold+0.5 且中位数 <= threshold
+  if (below / vals.length < 0.8) return;
+  if (med > state.threshold) return;
+  // 条件3：标准差 <= 2.5 且最近 60 秒均值 <= threshold+1
+  if (stddev(vals) > 2.5) return;
+  const recent60 = vals.filter((_, i) => win[i].t >= elapsed - 60);
+  if (recent60.length && recent60.reduce((a,b)=>a+b,0)/recent60.length > state.threshold + 1) return;
+  // 条件4：RR 间期存在则 RMSSD >= 15ms
+  if (state.rrBuffer.length >= 2 && state.rmssd !== null && state.rmssd < 15) return;
+
+  // 精确回溯交点
+  const onset = findOnsetPoint(state.threshold, elapsed);
+  if (!onset) return;
+  state.onsetPoint = onset;
+  const confirmSec = elapsed;
+  let backtrack = confirmSec - onset.t;
+  backtrack = clamp(backtrack, 60, 240);
+  state.confirmWall = now;
+  state.sleepOnsetWall = now - backtrack * 1000;
+  state.phase = 'sleeping';
+  updatePhaseCapsule();
+  updateBreath();
+  state.chartDirty = true;
+}
+function findOnsetPoint(threshold, elapsed) {
+  const pts = state.sessionPts;
+  const crossings = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i-1], b = pts[i];
+    if (a.hr > threshold && b.hr <= threshold) {
+      // 线性插值：hr == threshold 的时刻
+      const t = a.t + (threshold - a.hr) / (b.hr - a.hr) * (b.t - a.t);
+      crossings.push({ t, hr: threshold });
+    }
+  }
+  if (!crossings.length) return null;
+  // 真实蓝牙：优先在确认点前 200~60 秒区间找首次下穿，避免睡眠期 1bpm 波动误标
+  if (state.mode === 'bt' && elapsed != null) {
+    const inRange = crossings.filter(c => c.t >= elapsed - 200 && c.t <= elapsed - 60);
+    if (inRange.length) return inRange[0];
+  }
+  // 回退：全局最后一次下穿
+  return crossings[crossings.length - 1];
+}
+
+/* ============ 硬兜底唤醒 ============ */
+function checkFallbackWake() {
+  if (state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping') {
+    const now = Date.now();
+    // 净睡完成时刻（真实蓝牙计时；模拟由 simTick 压缩计时）
+    if (state.mode === 'bt' && state.phase === 'sleeping') {
+      state.remainingSec = (state.targetMin * 60 - (now - state.sleepOnsetWall) / 1000);
+      if (state.remainingSec <= 0) {
+        finishNap('按时唤醒', true);
+        return;
+      }
+    }
+    // 硬兜底：锁定时刻到点即强制叫醒
+    if (state.deadlineTargetMs != null && now >= state.deadlineTargetMs) {
+      finishNap('兜底叫醒', true);
+    }
+  }
+}
+
+/* ============ 开始 / 结束 ============ */
+els.mainBtn.addEventListener('click', () => {
+  if (state.phase === 'standby') startNap();
+  else if (state.phase === 'ringing') stopAlarmAndReset();
+  else finishNap('提前结束', false);
+});
+
+async function startNap() {
+  if (state.mode === 'bt' && !state.btConnected) {
+    // 未连接表：尝试连接，成功后直接继续启动午睡
+    await connectBT();
+    if (!state.btConnected) return;
+  }
+  unlockAudio();
+  requestWakeLock();
+
+  state.phase = 'calibrating';
+  state.endType = null;
+  state.lastSummary = null;
+  state.receivedValidHR = false;
+  state.napStartWall = Date.now();
+  state.sessionPts = [];
+  state.baseline = null; state.threshold = null;
+  state.calibStartSec = 0;
+  state.baselineLockedSec = 0;
+  state.onsetPoint = null; state.confirmWall = 0; state.sleepOnsetWall = 0; state.confirmSec = null;
+  state.remainingSec = state.targetMin * 60;
+  // 一次性锁定最晚起床绝对时间戳
+  state.deadlineTargetMs = state.latestWakeEnabled ? computeWakeWall(state.latestWakeHM.h, state.latestWakeHM.m) : null;
+
+  // 预热参考并入（蓝牙模式最近15秒平稳则并入）
+  if (state.mode === 'bt' && state.previewPts.length) {
+    const recent = state.previewPts.filter(p => state.napStartWall - p.wall <= 15000);
+    if (recent.length >= 2) {
+      const v = recent.map(p => p.hr);
+      if (stddev(v) <= 2.5) {
+        recent.forEach(p => {
+          state.sessionPts.push({ t: (p.wall - state.napStartWall) / 1000, wall: p.wall, hr: p.hr, rr: null });
+        });
+      }
+    }
+  }
+  state.previewPts = [];
+
+  if (state.mode === 'sim') {
+    state.simBaseline = Math.round(67 + Math.random() * 10); // 67-77
+    state.simThreshold = calcThreshold(state.simBaseline);
+    state.simLastT = 0;
+    state.simLiveTip = null;
+  }
+
+  updatePhaseCapsule();
+  updateBreath();
+  updateMainBtn();
+  setLocked(true);
+  state.chartDirty = true;
+}
+
+function finishNap(endType, ring) {
+  state.endType = endType;
+  clearReconnectTimer();
+  state.simLiveTip = null;
+  const endWall = Date.now();
+  let lyingMin = 0, onsetMin = 0, netMin = 0;
+  if (state.mode === 'sim') {
+    if (state.simScenario === '实测回放') {
+      if (endType === '按时唤醒') {
+        lyingMin = 16 + state.targetMin;
+        onsetMin = 16;
+        netMin = state.targetMin;
+      } else {
+        const vt = (endWall - state.napStartWall) / 1000;
+        const dataT = clamp((vt / REPLAY_WALL_SEC) * 2461, 0, 2461);
+        lyingMin = Math.round(dataT / 60);
+        onsetMin = state.phase === 'sleeping' ? 16 : 0;
+        netMin = state.phase === 'sleeping' ? Math.max(3, Math.round((dataT - 937) / 60)) : 0;
+      }
+    } else {
+      const vt = (endWall - state.napStartWall) / 1000;
+      const v = simVirtualState(vt);
+      lyingMin = Math.round(v.lyingSec / 60);
+      onsetMin = v.onsetMin;
+      netMin = Math.round(v.netSec / 60);
+      if (state.phase === 'sleeping') {
+        const deduct = state.targetMin <= 5 ? 1 : 3;
+        lyingMin += deduct;
+        netMin += deduct;
+      }
+    }
+  } else {
+    const lyingSec = (endWall - state.napStartWall) / 1000;
+    if (state.sleepOnsetWall > 0) {
+      onsetMin = Math.max(0, Math.round((state.sleepOnsetWall - state.napStartWall) / 60000));
+      netMin = Math.max(0, Math.round((endWall - state.sleepOnsetWall) / 60000));
+    }
+    lyingMin = Math.round(lyingSec / 60);
+  }
+  state.lastSummary = `共躺 ${lyingMin} 分钟 · 入睡耗时 ${onsetMin} 分钟 · 实际净睡 ${netMin} 分钟`;
+
+  // 记录历史（仅蓝牙真实佩戴，且 >=5 秒并有有效心率）
+  const eligible = state.mode === 'bt' && state.receivedValidHR && (endWall - state.napStartWall) >= 5000;
+  if (eligible) {
+    saveRecord({ endWall, endType, lyingMin, onsetMin, netMin });
+  }
+
+  releaseWakeLock();
+  if (ring) {
+    state.phase = 'ringing';
+    updatePhaseCapsule();
+    updateBreath();
+    updateMainBtn();
+    updateTimerDisplay();
+    state.chartDirty = true;
+    startAlarm();
+  } else {
+    state.phase = 'standby';
+    setLocked(false);
+    updatePhaseCapsule();
+    updateBreath();
+    updateMainBtn();
+    updateTimerDisplay();
+    state.chartDirty = true;
+  }
+}
+
+function stopAlarmAndReset() {
+  stopAlarm();
+  clearReconnectTimer();
+  state.simLiveTip = null;
+  state.phase = 'standby';
+  setLocked(false);
+  updatePhaseCapsule();
+  updateBreath();
+  updateMainBtn();
+  updateTimerDisplay();
+  state.chartDirty = true;
+}
+
+/* ============ 屏幕唤醒锁 & 保活 ============ */
+async function requestWakeLock() {
+  if ('wakeLock' in navigator) {
+    try { state.wakeLock = await navigator.wakeLock.request('screen'); } catch(_) {}
+  }
+  // 1 秒墙钟保活定时器
+  if (!state.keepaliveTimer) state.keepaliveTimer = setInterval(() => { checkFallbackWake(); }, 1000);
+}
+async function releaseWakeLock() {
+  if (state.wakeLock) { try { await state.wakeLock.release(); } catch(_) {} state.wakeLock = null; }
+  if (state.keepaliveTimer) { clearInterval(state.keepaliveTimer); state.keepaliveTimer = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.phase !== 'standby') requestWakeLock();
+});
+
+/* ============ 闹铃 ============ */
+function unlockAudio() {
+  try {
+    const a = els.alarmAudioEl;
+    a.muted = true;
+    const p = a.play();
+    if (p) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; });
+  } catch(_) { els.alarmAudioEl.muted = false; }
+  try {
+    if (!state.webAudioCtx) state.webAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (state.webAudioCtx && state.webAudioCtx.state === 'suspended') state.webAudioCtx.resume();
+  } catch(_) {}
+}
+
+function startAlarm() {
+  state.alarmPlaying = true;
+  state.audioFailed = false;
+  const a = els.alarmAudioEl;
+  a.muted = false;
+  if (state.audioMissing) {
+    state.audioFailed = true;
+    startWebAudioFallback();
+  } else {
+    a.volume = 0.12;
+    a.currentTime = 0;
+    const p = a.play();
+    if (p) p.catch(() => { state.audioFailed = true; startWebAudioFallback(); });
+    else if (a.error) { state.audioFailed = true; startWebAudioFallback(); }
+    rampAlarm();
+  }
+  // 移动端循环震动
+  if (navigator.vibrate) {
+    navigator.vibrate([220, 140, 220, 500]);
+    state.vibrateTimer = setInterval(() => navigator.vibrate([220, 140, 220, 500]), 2000);
+  }
+}
+els.alarmAudioEl.addEventListener('error', () => {
+  if (state.alarmPlaying && !state.audioFailed) {
+    state.audioFailed = true;
+    startWebAudioFallback();
+  }
+});
+// 提前标记原声文件缺失：监听最后一个 <source>
+(function () {
+  const srcs = els.alarmAudioEl.querySelectorAll('source');
+  if (srcs.length) srcs[srcs.length - 1].addEventListener('error', () => { state.audioMissing = true; });
+})();
+function rampAlarm() {
+  if (state.rampTimer) clearInterval(state.rampTimer);
+  const start = Date.now();
+  state.rampTimer = setInterval(() => {
+    const t = (Date.now() - start) / 16000;
+    if (t >= 1) { clearInterval(state.rampTimer); state.rampTimer = null; els.alarmAudioEl.volume = 0.95; return; }
+    els.alarmAudioEl.volume = 0.12 + (0.95 - 0.12) * t;
+  }, 120);
+}
+function startWebAudioFallback() {
+  try {
+    if (!state.webAudioCtx) state.webAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = state.webAudioCtx;
+    if (state.webAudioNodes) return;
+    const master = ctx.createGain();
+    master.gain.value = 0.12;
+    master.connect(ctx.destination);
+    const freqs = [261.63, 329.63, 392.0]; // C E G 柔和和弦
+    const oscs = freqs.map(f => {
+      const o = ctx.createOscillator();
+      o.type = 'sine'; o.frequency.value = f;
+      o.connect(master); o.start();
+      return o;
+    });
+    state.webAudioNodes = { master, oscs };
+    if (state.rampTimer) { clearInterval(state.rampTimer); state.rampTimer = null; }
+    const start = Date.now();
+    state.rampTimer = setInterval(() => {
+      const t = (Date.now() - start) / 16000;
+      if (t >= 1) { clearInterval(state.rampTimer); state.rampTimer = null; master.gain.value = 0.95; return; }
+      master.gain.value = 0.12 + (0.95 - 0.12) * t;
+    }, 120);
+  } catch(_) {}
+}
+function stopAlarm() {
+  state.alarmPlaying = false;
+  try { els.alarmAudioEl.pause(); els.alarmAudioEl.currentTime = 0; } catch(_) {}
+  if (state.rampTimer) { clearInterval(state.rampTimer); state.rampTimer = null; }
+  if (state.vibrateTimer) { clearInterval(state.vibrateTimer); state.vibrateTimer = null; }
+  if (navigator.vibrate) navigator.vibrate(0);
+  if (state.webAudioNodes) {
+    try {
+      state.webAudioNodes.oscs.forEach(o => { try { o.stop(); } catch(_){} });
+      state.webAudioNodes.master.disconnect();
+    } catch(_) {}
+    state.webAudioNodes = null;
+  }
+}
+
+/* ============ 模拟引擎（rAF 高刷） ============ */
+const REPLAY_WALL_SEC = 28;
+const REAL_NAP_20261220 = [
+  [0,57],[5,56],[10,54],[16,53],[25,53],[32,56],[38,63],[42,69],[45,69],[50,64],
+  [56,57],[63,55],[70,52],[79,50],[90,50],[102,48],[111,49],[116,48],[124,51],[135,52],
+  [143,55],[150,62],[156,67],[162,61],[171,57],[179,60],[189,57],[198,54],[209,53],[220,52],
+  [225,53],[332,57],[341,59],[348,62],[355,58],[366,56],[375,54],[385,53],[399,54],[414,54],
+  [425,53],[437,53],[448,55],[454,56],[465,54],[480,53],[496,54],[509,53],[523,53],[535,55],
+  [547,57],[558,59],[567,58],[575,56],[586,61],[597,62],[605,59],[617,61],[626,65],[635,71],
+  [644,73],[651,72],[659,69],[668,64],[678,61],[686,56],[694,53],[702,52],[709,50],[718,52],
+  [727,52],[736,53],[746,54],[756,53],[765,54],[773,52],[780,53],[789,51],[796,49],[803,48],
+  [812,48],[822,50],[835,54],[848,53],[861,53],[874,52],[886,53],[894,50],[901,48],[908,48],
+  [915,51],[928,52],[937,50],[942,50],[944,49],[953,50],[961,49],[967,48],[978,49],[988,48],
+  [995,46],[1003,46],[1012,49],[1022,49],[1030,50],[1040,49],[1051,51],[1061,51],[1073,49],[1085,48],
+  [1097,48],[1111,50],[1124,48],[1136,49],[1150,50],[1164,49],[1178,48],[1191,50],[1205,51],[1214,52],
+  [1227,51],[1242,50],[1258,50],[1300,50],[1315,50],[1333,48],[1345,49],[1363,50],[1378,48],[1394,49],
+  [1407,48],[1449,49],[1465,50],[1480,50],[1495,49],[1509,48],[1525,50],[1543,48],[1561,48],[1577,48],
+  [1595,49],[1610,48],[1624,50],[1637,48],[1649,51],[1665,48],[1677,47],[1693,50],[1708,49],[1724,49],
+  [1738,47],[1754,49],[1769,49],[1784,48],[1800,50],[1812,52],[1827,50],[1844,49],[1859,51],[1872,48],
+  [1888,50],[1902,48],[1918,50],[1934,50],[1948,48],[1967,47],[1984,49],[2000,51],[2018,51],[2033,49],
+  [2050,50],[2068,48],[2085,50],[2103,48],[2119,49],[2133,49],[2150,49],[2167,50],[2182,50],[2202,52],
+  [2222,52],[2238,51],[2252,49],[2269,50],[2287,50],[2305,48],[2321,50],[2339,51],[2355,51],[2371,51],
+  [2389,51],[2406,50],[2422,48],[2438,49],[2454,49],[2461,50]
+];
+function replayHRAt(dataT) {
+  const arr = REAL_NAP_20261220;
+  if (dataT <= arr[0][0]) return arr[0][1];
+  const last = arr[arr.length - 1];
+  if (dataT >= last[0]) return last[1];
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i][0] >= dataT) {
+      const t0 = arr[i-1][0], h0 = arr[i-1][1];
+      const t1 = arr[i][0], h1 = arr[i][1];
+      const k = (dataT - t0) / (t1 - t0);
+      return h0 + (h1 - h0) * k;
+    }
+  }
+  return last[1];
+}
+function simTickReplay(dataT) {
+  if (state.phase === 'calibrating' && dataT >= 765) {
+    state.baseline = 53;
+    state.threshold = 50;
+    state.baselineLockedSec = 765;
+    state.phase = 'waiting';
+    updatePhaseCapsule();
+    updateBreath();
+    state.chartDirty = true;
+  }
+  if (state.phase === 'waiting' && dataT >= 1124) {
+    state.onsetPoint = { t: 937, hr: 50 };
+    state.confirmSec = 1124;
+    state.phase = 'sleeping';
+    updatePhaseCapsule();
+    updateBreath();
+    state.chartDirty = true;
+  }
+  if (state.phase === 'sleeping') {
+    const deduct = state.targetMin <= 5 ? 1 : 3;
+    const progress = clamp((dataT - 1124) / (2461 - 1124), 0, 1);
+    state.remainingSec = Math.round((state.targetMin - deduct) * 60 * (1 - progress));
+    if (dataT >= 2461) finishNap('按时唤醒', true);
+  }
+}
+const SIM_TIMELINE = {
+  '自然入眠': { calib: 5, onset: 11, total: 26 },
+  '辗转后眠': { calib: 5, onset: 18, total: 30 },
+  '静卧未眠': { calib: 5, onset: null, total: 22 },
+};
+
+function simVirtualOnsetMin() {
+  return { '自然入眠': 11, '辗转后眠': 16, '静卧未眠': null }[state.simScenario];
+}
+function simVirtualNetMin() {
+  return Math.max(1, state.targetMin - (state.targetMin <= 5 ? 1 : 3));
+}
+function simVirtualState(vt) {
+  const tl = SIM_TIMELINE[state.simScenario];
+  const onsetMin = simVirtualOnsetMin();
+  const netMin = simVirtualNetMin();
+  if (onsetMin == null) {
+    const p = clamp(vt / tl.total, 0, 1);
+    return { lyingSec: 30 * 60 * p, onsetMin: 0, netSec: 0, remainingSec: 0 };
+  }
+  const onsetReal = tl.onset, sleepReal = Math.max(1, tl.total - tl.onset);
+  if (vt <= onsetReal) {
+    const p = clamp(vt / onsetReal, 0, 1);
+    return { lyingSec: onsetMin * 60 * p, onsetMin: 0, netSec: 0, remainingSec: netMin * 60 };
+  }
+  const sp = clamp((vt - onsetReal) / sleepReal, 0, 1);
+  return {
+    lyingSec: onsetMin * 60 + netMin * 60 * sp,
+    onsetMin,
+    netSec: netMin * 60 * sp,
+    remainingSec: netMin * 60 * (1 - sp),
+  };
+}
+function simHRAt(vt) {
+  const B = state.simBaseline;
+  const T = state.simThreshold;
+  const amp = 0.72 + 0.13 * Math.sin(vt / 3);           // 确定性振幅 0.59~0.85
+  const breath = Math.sin(vt / 0.8) * amp;               // 低频呼吸正弦波
+  const tl = SIM_TIMELINE[state.simScenario];
+  let hr = B + breath;
+  if (state.simScenario === '自然入眠') {
+    // 校准后平滑下穿：约 7-8 秒穿过入睡线，最终稳定在阈值下方约 2.5 bpm
+    const drop = smoothstep(tl.calib, tl.calib + 4.5, vt) * (B - T + 2.5);
+    hr = B + breath - drop;
+  } else if (state.simScenario === '辗转后眠') {
+    // 先轻降，再短暂抬升约 3.5 bpm，随后主降于约 14 秒下穿，最终稳定在阈值下方约 2.5 bpm
+    const drop1 = smoothstep(tl.calib, tl.calib + 2.5, vt) * 2.5;
+    const bump = Math.exp(-Math.pow((vt - (tl.calib + 3.5)) / 2.2, 2)) * 3.5;
+    const drop2 = smoothstep(tl.calib + 6, tl.calib + 12, vt) * (B - T);
+    hr = B + breath - drop1 + bump - drop2;
+  } else {
+    hr = B + breath + 1.5; // 静卧未眠：始终在入睡线上方小幅徘徊
+  }
+  return clamp(hr, 40, 120);
+}
+
+function simTick(vt) {
+  const tl = SIM_TIMELINE[state.simScenario];
+  if (state.phase === 'calibrating' && vt >= tl.calib) {
+    state.baseline = state.simBaseline;
+    state.threshold = state.simThreshold;
+    state.baselineLockedSec = vt;
+    state.phase = 'waiting';
+    updatePhaseCapsule();
+    updateBreath();
+    state.chartDirty = true;
+  }
+  if (state.phase === 'waiting') {
+    if (tl.onset != null && vt >= tl.onset) {
+      const onset = findOnsetPoint(state.simThreshold);
+      state.onsetPoint = onset || { t: tl.onset, hr: state.simThreshold };
+      state.confirmSec = vt;
+      state.confirmWall = Date.now();
+      state.sleepOnsetWall = state.napStartWall + state.onsetPoint.t * 1000;
+      state.phase = 'sleeping';
+      updatePhaseCapsule();
+      updateBreath();
+      state.chartDirty = true;
+    } else if (tl.onset == null && vt >= tl.total) {
+      finishNap('兜底叫醒', true);
+      return;
+    }
+  }
+  if (state.phase === 'sleeping') {
+    const sleepDur = tl.total - tl.onset;
+    const progress = clamp((vt - tl.onset) / sleepDur, 0, 1);
+    const netMin = simVirtualNetMin();
+    state.remainingSec = Math.round(netMin * 60 * (1 - progress));
+    if (progress >= 1) {
+      finishNap('按时唤醒', true);
+    }
+  }
+}
+
+/* ============ 图表绘制 ============ */
+const chartPad = { l: 36, r: 12, t: 16, b: 18 };
+let chartResized = false;
+const ro = new ResizeObserver(() => { chartResized = true; state.chartDirty = true; });
+ro.observe(els.chartWrap);
+
+function drawChart() {
+  const wrap = els.chartWrap;
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (!w || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  const cvs = els.chart;
+  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  if (cvs.width !== pw || cvs.height !== ph) { cvs.width = pw; cvs.height = ph; }
+  cvs.style.width = w + 'px'; cvs.style.height = h + 'px';
+  const ctx = cvs.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  // 数据与 x 域
+  let pts = [], xMin, xMax, baseline = state.baseline, threshold = state.threshold, onsetX = null, confirmX = null;
+  if (state.phase === 'standby' && state.mode === 'bt' && state.btConnected && state.previewPts.length) {
+    const now = Date.now();
+    pts = state.previewPts.map(p => ({ x: (p.wall - now) / 1000, hr: p.hr }));
+  } else if (state.sessionPts.length) {
+    pts = state.sessionPts.map(p => ({ x: p.t, hr: p.hr }));
+  }
+
+  // 模拟模式：并入实时前端悬停点（60/120Hz 高刷）
+  if (state.mode === 'sim' && state.simLiveTip && (state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping')) {
+    pts.push({ x: state.simLiveTip.t, hr: state.simLiveTip.hr });
+  }
+
+  if (pts.length) {
+    if (state.phase === 'standby' && state.mode === 'bt' && state.btConnected && state.previewPts.length) {
+      xMin = -120; xMax = 0;
+    } else {
+      const firstT = pts[0].x;
+      const lastT = pts[pts.length - 1].x;
+      const nowT = (state.phase === 'standby' || state.phase === 'ringing') ? lastT : (Date.now() - state.napStartWall) / 1000;
+      xMin = Math.min(0, firstT);
+      if (state.mode === 'sim' && state.simScenario === '实测回放') {
+        xMax = Math.max(30, lastT);
+      } else {
+        xMax = Math.max(nowT, lastT);
+      }
+      if (xMax - xMin < 30) xMax = xMin + 30;
+      if (state.onsetPoint) {
+        onsetX = state.onsetPoint.t;
+        confirmX = state.confirmSec != null ? state.confirmSec : (state.confirmWall ? (state.confirmWall - state.napStartWall) / 1000 : null);
+      }
+    }
+  }
+
+  // 无数据：清空画布，居中极淡虚线 + 提示
+  if (pts.length < 2) {
+    const cy = h / 2;
+    ctx.strokeStyle = getCssVar('--hairline');
+    ctx.setLineDash([6, 6]);
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(chartPad.l, cy); ctx.lineTo(w - chartPad.r, cy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = getCssVar('--text3');
+    ctx.font = '13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('连接手表或开始模拟后显示心率曲线', w / 2, cy + 18);
+    return;
+  }
+
+  // y 域
+  let lo = 55, hi = 90;
+  const vals = pts.map(p => p.hr);
+  if (vals.length) { lo = Math.min(...vals); hi = Math.max(...vals); }
+  if (baseline != null) { lo = Math.min(lo, baseline); hi = Math.max(hi, baseline); }
+  if (threshold != null) { lo = Math.min(lo, threshold); hi = Math.max(hi, threshold); }
+  lo = Math.floor(lo - 6); hi = Math.ceil(hi + 6);
+  if (hi - lo < 16) { const m = (lo + hi) / 2; lo = Math.floor(m - 8); hi = Math.ceil(m + 8); }
+
+  const X = (x) => chartPad.l + (x - xMin) / (xMax - xMin) * (w - chartPad.l - chartPad.r);
+  const Y = (hr) => chartPad.t + (hi - hr) / (hi - lo) * (h - chartPad.t - chartPad.b);
+
+  // 极淡水平参考线 + 左侧整数刻度
+  const ticks = [Math.round(hi), Math.round((hi + lo) / 2), Math.round(lo)].filter((v, i, a) => a.indexOf(v) === i);
+  ctx.strokeStyle = getCssVar('--hairline');
+  ctx.fillStyle = getCssVar('--text3');
+  ctx.font = '10px system-ui, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 1;
+  ticks.forEach(tk => {
+    const y = Y(tk);
+    ctx.beginPath(); ctx.moveTo(chartPad.l, y); ctx.lineTo(w - chartPad.r, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(String(tk), chartPad.l - 6, y);
+  });
+
+  // 右侧虚线：清醒基线 / 入睡线（文字右对齐绘制在画布右边缘内侧）
+  ctx.setLineDash([4, 4]);
+  if (baseline != null) {
+    ctx.strokeStyle = getCssVar('--orange');
+    ctx.beginPath(); ctx.moveTo(chartPad.l, Y(baseline)); ctx.lineTo(w - chartPad.r, Y(baseline)); ctx.stroke();
+    ctx.fillStyle = getCssVar('--orange');
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('清醒基线 ' + Math.round(baseline), w - chartPad.r - 4, Y(baseline) - 3);
+  }
+  if (threshold != null) {
+    ctx.strokeStyle = getCssVar('--green');
+    ctx.beginPath(); ctx.moveTo(chartPad.l, Y(threshold)); ctx.lineTo(w - chartPad.r, Y(threshold)); ctx.stroke();
+    ctx.fillStyle = getCssVar('--green');
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText('入睡线 ' + Math.round(threshold), w - chartPad.r - 4, Y(threshold) + 3);
+  }
+  ctx.setLineDash([]);
+
+  // 确认回溯区间（淡绿竖带）
+  if (onsetX != null && confirmX != null) {
+    const x1 = X(Math.min(onsetX, confirmX)), x2 = X(Math.max(onsetX, confirmX));
+    ctx.fillStyle = 'rgba(72,139,122,0.10)';
+    ctx.fillRect(x1, chartPad.t, x2 - x1, h - chartPad.t - chartPad.b);
+  }
+
+  // 渲染降采样（保持首尾与均匀间隔，避免高刷/长会话点数过多卡顿）
+  if (pts.length > 420) {
+    const step = (pts.length - 1) / 419;
+    const picked = [];
+    for (let i = 0; i < 420; i++) picked.push(pts[Math.round(i * step)]);
+    picked[picked.length - 1] = pts[pts.length - 1];
+    pts = picked;
+  }
+
+  // 分割清醒/入睡段，并在交点处显式拼入精确交点坐标消除断口
+  const sp = pts.map(p => ({ x: p.x, hr: p.hr, sx: X(p.x), sy: Y(p.hr) }));
+  let awake, sleep;
+  if (onsetX != null) {
+    const op = { x: onsetX, hr: threshold, sx: X(onsetX), sy: Y(threshold) };
+    awake = sp.filter(p => p.x < onsetX);
+    sleep = sp.filter(p => p.x > onsetX);
+    awake.push(op);
+    sleep.unshift(op);
+  } else {
+    awake = sp.slice();
+    sleep = [];
+  }
+
+  drawSegment(ctx, awake, '--orange', true, X, Y, w, h);
+  if (sleep.length) drawSegment(ctx, sleep, '--green', true, X, Y, w, h);
+
+  // 入睡点（绿点 + 卡片底色描边外圈）
+  if (onsetX != null && threshold != null) {
+    const sx = X(onsetX), sy = Y(threshold);
+    ctx.strokeStyle = getCssVar('--card');
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = getCssVar('--green');
+    ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = getCssVar('--green');
+    ctx.font = '10.5px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('入睡点', sx, sy - 12);
+  }
+}
+
+function drawSegment(ctx, pts, colorVar, fill, X, Y, w, h) {
+  if (pts.length < 2) return;
+  const c = getCssVar(colorVar);
+  ctx.strokeStyle = c;
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  const path = () => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].sx, pts[0].sy);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i-1] || pts[i], p1 = pts[i], p2 = pts[i+1], p3 = pts[i+2] || pts[i+1];
+      const c1x = p1.sx + (p2.sx - p0.sx) / 6, c1y = p1.sy + (p2.sy - p0.sy) / 6;
+      const c2x = p2.sx - (p3.sx - p1.sx) / 6, c2y = p2.sy - (p3.sy - p1.sy) / 6;
+      ctx.bezierCurveTo(c1x, c1y, c2x, c2y, p2.sx, p2.sy);
+    }
+  };
+
+  if (fill) {
+    ctx.save();
+    path();
+    ctx.lineTo(pts[pts.length-1].sx, h - chartPad.b);
+    ctx.lineTo(pts[0].sx, h - chartPad.b);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, chartPad.t, 0, h - chartPad.b);
+    grad.addColorStop(0, hexToRgba(c, 0.18));
+    grad.addColorStop(1, hexToRgba(c, 0.0));
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+  }
+  path();
+  ctx.stroke();
+}
+
+function getCssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+function hexToRgba(hex, a) {
+  let h = hex.trim();
+  if (h.startsWith('#')) h = h.slice(1);
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+
+/* ============ 主渲染循环（rAF） ============ */
+let lastFrame = 0;
+function frame() {
+  // 模拟模式：逐帧计算前端悬停坐标（60/120Hz 高刷），每 0.05s 记录一次历史采样
+  if ((state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping') && state.mode === 'sim') {
+    const wallNow = Date.now();
+    const vt = (wallNow - state.napStartWall) / 1000;
+    if (state.simScenario === '实测回放') {
+      const dataT = clamp((vt / REPLAY_WALL_SEC) * 2461, 0, 2461);
+      const hr = replayHRAt(dataT);
+      state.lastHR = hr;
+      state.simLiveTip = { t: dataT, hr };
+      els.hrLive.textContent = Math.round(hr);
+      if (vt - state.simLastT >= 0.05) {
+        state.simLastT = vt;
+        state.sessionPts.push({ t: dataT, wall: wallNow, hr, rr: null });
+      }
+      simTickReplay(dataT);
+    } else {
+      const hr = simHRAt(vt);
+      state.lastHR = hr;
+      state.simLiveTip = { t: vt, hr };
+      els.hrLive.textContent = Math.round(hr);
+      if (vt - state.simLastT >= 0.05) {
+        state.simLastT = vt;
+        state.sessionPts.push({ t: vt, wall: wallNow, hr, rr: null });
+      }
+      simTick(vt);
+    }
+    updateTimerDisplay();
+    state.chartDirty = true;
+  }
+  if (state.chartDirty || chartResized) {
+    chartResized = false;
+    state.chartDirty = false;
+    drawChart();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ============ 历史抽屉 ============ */
+const STORE_KEY = 'jingshui_history_v4';
+
+function presetRecords() {
+  const startWall = Date.UTC(2026, 11, 20, 13 - 8, 58, 46);
+  const endWall = startWall + 2461 * 1000;
+  const r = {
+    id: 'real_20261220', isSample: false, isRealPreset: true,
+    startWall, endWall,
+    endType: '按时唤醒', lyingMin: 41, onsetMin: 16, netMin: 25,
+    baseline: 53, threshold: 50, fluctuation: 1.1, onsetT: 937,
+  };
+  r.samples = REAL_NAP_20261220.map(([t, hr]) => ({
+    t, wall: startWall + t * 1000, hr, rr: null,
+    stage: t < 765 ? '校准基线' : (t < 937 ? '等待入睡' : '净睡中'),
+  }));
+  return [r];
+}
+function loadRecords() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw == null) {
+      const pre = presetRecords();
+      localStorage.setItem(STORE_KEY, JSON.stringify(pre));
+      return pre;
+    }
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch(_) { return []; }
+}
+function persistRecords(recs) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(recs)); } catch(_) {}
+}
+let records = loadRecords();
+
+function saveRecord({ endWall, endType, lyingMin, onsetMin, netMin }) {
+  const startWall = state.napStartWall;
+  const onsetT = state.sleepOnsetWall ? (state.sleepOnsetWall - startWall) / 1000 : null;
+  // 降采样到每秒
+  const samples = downsample(state.sessionPts, 1);
+  const fluctuation = state.sessionPts.length >= 2 ? stddev(state.sessionPts.map(p => p.hr)) : 0;
+  const rec = {
+    id: 'r' + Date.now(), isSample: false,
+    startWall, endWall, endType, lyingMin, onsetMin, netMin,
+    baseline: state.baseline != null ? Math.round(state.baseline) : null,
+    threshold: state.threshold != null ? Math.round(state.threshold) : null,
+    fluctuation: Math.round(fluctuation * 10) / 10,
+    onsetT: onsetT != null ? Math.round(onsetT) : null,
+    samples: samples.map(p => ({
+      t: p.t, wall: p.wall, hr: Math.round(p.hr), rr: p.rr,
+      stage: stageForT(p.t, onsetT),
+    })),
+  };
+  records.unshift(rec);
+  persistRecords(records);
+}
+function downsample(pts, step) {
+  if (!pts.length) return [];
+  const out = [];
+  let lastT = -Infinity;
+  for (const p of pts) {
+    if (p.t - lastT >= step - 1e-9) { out.push(p); lastT = p.t; }
+  }
+  return out;
+}
+function stageForT(t, onsetT) {
+  if (t < 0) return '预热';
+  if (onsetT != null && t >= onsetT) return '净睡中';
+  if (state.baselineLockedSec && t < state.baselineLockedSec) return '校准基线';
+  return '等待入睡';
+}
+
+function renderHistory() {
+  renderSummaryCards();
+  if (!records.length) {
+    els.recordList.innerHTML = '<div class="empty-hint">暂无记录</div>';
+    return;
+  }
+  els.recordList.innerHTML = records.map((r, idx) => `
+    <div class="record" data-idx="${idx}">
+      <div class="r1">
+        <span class="r-date">${bjDateStr(r.startWall)} – ${bjHMStr(r.endWall)}</span>
+        ${r.isRealPreset
+          ? `<span class="r-tags" style="display:inline-flex;gap:5px"><span class="r-tag end">${r.endType}</span><span class="r-tag real">实测</span></span>`
+          : (r.isSample
+            ? `<span class="r-tags" style="display:inline-flex;gap:5px"><span class="r-tag end">${r.endType}</span><span class="r-tag sample">样本</span></span>`
+            : `<span class="r-tags" style="display:inline-flex;gap:5px"><span class="r-tag end">${r.endType}</span></span>`)}
+      </div>
+      <div class="r2">净睡 ${r.netMin} 分钟 · 入睡 ${r.onsetMin} 分钟 · 共躺 ${r.lyingMin} 分钟</div>
+      <div class="detail">
+        <canvas class="mini-chart" width="300" height="56"></canvas>
+        <div class="metrics">
+          <div class="metric"><div class="v">${r.baseline != null ? r.baseline : '--'} bpm</div><div class="k">静卧基线</div></div>
+          <div class="metric"><div class="v">${r.threshold != null ? r.threshold : '--'} bpm</div><div class="k">入睡阈值</div></div>
+          <div class="metric"><div class="v">${r.fluctuation != null ? r.fluctuation : '--'} bpm</div><div class="k">平稳波动</div></div>
+        </div>
+        <div class="detail-actions">
+          <button data-act="export" data-idx="${idx}">导出本次心率 (CSV)</button>
+          <button data-act="delete" data-idx="${idx}" class="danger">删除</button>
+        </div>
+      </div>
+    </div>`).join('');
+
+  els.recordList.querySelectorAll('.record').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-act]')) return;
+      el.classList.toggle('open');
+      if (el.classList.contains('open')) drawMiniChart(el, +el.dataset.idx);
+    });
+  });
+  els.recordList.querySelectorAll('[data-act]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = +btn.dataset.idx;
+      if (btn.dataset.act === 'export') exportOneCSV(idx);
+      else confirmDelete(idx, btn);
+    });
+  });
+}
+
+function renderSummaryCards() {
+  if (!records.length) {
+    els.sumBaseline.textContent = '--';
+    els.sumOnset.textContent = '--';
+    els.sumNet.textContent = '0 次';
+    return;
+  }
+  const baselines = records.filter(r => r.baseline != null).map(r => r.baseline);
+  const onsets = records.filter(r => r.onsetMin != null).map(r => r.onsetMin);
+  els.sumBaseline.textContent = baselines.length ? Math.round(baselines.reduce((a,b)=>a+b,0)/baselines.length) + ' bpm' : '--';
+  els.sumOnset.textContent = onsets.length ? Math.round(onsets.reduce((a,b)=>a+b,0)/onsets.length) + ' 分钟' : '--';
+  els.sumNet.textContent = records.length + ' 次';
+}
+
+function drawMiniChart(recordEl, idx) {
+  const r = records[idx];
+  const cvs = recordEl.querySelector('.mini-chart');
+  const ctx = cvs.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = cvs.clientWidth || cvs.width, h = 56;
+  cvs.width = w * dpr; cvs.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const pts = (r.samples || []).filter(p => p.hr != null);
+  if (!pts.length) return;
+  const lo = Math.min(...pts.map(p => p.hr)) - 4, hi = Math.max(...pts.map(p => p.hr)) + 4;
+  const X = (t) => 4 + (t - pts[0].t) / (pts[pts.length-1].t - pts[0].t) * (w - 8);
+  const Y = (hr) => 4 + (hi - hr) / (hi - lo) * (h - 8);
+  // 入睡线
+  if (r.threshold != null) {
+    ctx.strokeStyle = 'rgba(72,139,122,0.5)';
+    ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(0, Y(r.threshold)); ctx.lineTo(w, Y(r.threshold)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // 曲线：入睡前琥珀橙、入睡后苔藓绿，交点拼入精确坐标
+  const onsetT = r.onsetT;
+  const drawLine = (list, colorVar) => {
+    if (list.length < 2) return;
+    ctx.strokeStyle = getCssVar(colorVar);
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    list.forEach((p, i) => { const x = X(p.t), y = Y(p.hr); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke();
+  };
+  const onsetPt = (onsetT != null && r.threshold != null) ? { t: onsetT, hr: r.threshold } : null;
+  const awake = onsetPt ? pts.filter(p => p.t < onsetT) : pts.slice();
+  const sleep = onsetPt ? pts.filter(p => p.t > onsetT) : [];
+  if (onsetPt) { awake.push(onsetPt); sleep.unshift(onsetPt); }
+  drawLine(awake, '--orange');
+  drawLine(sleep, '--green');
+  // 入睡交点（绿点落在入睡虚线交点上）
+  if (onsetPt) {
+    ctx.fillStyle = getCssVar('--green');
+    ctx.beginPath(); ctx.arc(X(onsetPt.t), Y(onsetPt.hr), 3, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+function exportOneCSV(idx) {
+  const r = records[idx];
+  if (!r) return;
+  const lines = ['北京时间,已耗时(秒),心率(bpm),RR间期(ms),当前阶段'];
+  (r.samples || []).forEach(p => {
+    lines.push(`${bjFullStr(p.wall)},${Math.round(p.t)},${p.hr},${p.rr != null ? p.rr : ''},${p.stage || ''}`);
+  });
+  downloadCSV('净睡记录_' + idx + '_心率.csv', lines.join('\r\n'));
+}
+function exportAllCSV() {
+  if (!records.length) return;
+  const lines = ['日期时段,结束方式,净睡(分钟),入睡耗时(分钟),共躺(分钟),静卧基线(bpm),入睡阈值(bpm),平稳波动(bpm)'];
+  records.forEach(r => {
+    lines.push(`${bjDateStr(r.startWall)}-${bjHMStr(r.endWall)},${r.endType},${r.netMin},${r.onsetMin},${r.lyingMin},${r.baseline ?? ''},${r.threshold ?? ''},${r.fluctuation ?? ''}`);
+  });
+  downloadCSV('净睡全部记录.csv', lines.join('\r\n'));
+}
+function downloadCSV(name, content) {
+  const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function confirmDelete(idx, btn) {
+  if (btn.dataset.confirm === '1') {
+    records.splice(idx, 1);
+    persistRecords(records);
+    renderHistory();
+    return;
+  }
+  btn.dataset.confirm = '1';
+  btn.textContent = '确认删除？';
+  setTimeout(() => { btn.dataset.confirm = ''; btn.textContent = '删除'; }, 2500);
+}
+function confirmClear(btn) {
+  if (btn.dataset.confirm === '1') {
+    records = [];
+    persistRecords(records);
+    renderHistory();
+    btn.dataset.confirm = '';
+    btn.textContent = '清空全部';
+    return;
+  }
+  btn.dataset.confirm = '1';
+  btn.textContent = '确认清空？';
+  setTimeout(() => { btn.dataset.confirm = ''; btn.textContent = '清空全部'; }, 2500);
+}
+
+/* 抽屉开关 */
+function openDrawer() { els.drawer.classList.add('show'); els.drawerOverlay.classList.add('show'); renderHistory(); }
+function closeDrawer() { els.drawer.classList.remove('show'); els.drawerOverlay.classList.remove('show'); }
+els.historyBtn.addEventListener('click', openDrawer);
+els.drawerClose.addEventListener('click', closeDrawer);
+els.drawerOverlay.addEventListener('click', closeDrawer);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); closePicker(); } });
+els.exportAllBtn.addEventListener('click', exportAllCSV);
+els.clearAllBtn.addEventListener('click', () => confirmClear(els.clearAllBtn));
+
+/* ============ 初始化 ============ */
+applyTheme();
+renderSeg();
+renderDeviceArea();
+updateTimerDisplay();
+updatePhaseCapsule();
+updateBreath();
+updateMainBtn();
+setLocked(false);
+renderTimeCapsule();
+</script>
+</body>
+</html>
