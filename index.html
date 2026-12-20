@@ -660,7 +660,7 @@ function updatePhaseCapsule() {
 
 function updateBreath() {
   const live = state.phase === 'ringing' ? 'ring' :
-    (state.btConnected || state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping') ? 'live' : '';
+    ((state.mode === 'bt' && state.btConnected) || state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping') ? 'live' : '';
   els.breathDot.className = 'breath-dot' + (live ? ' ' + live : '');
 }
 
@@ -966,7 +966,7 @@ function onDisconnected() {
   renderDeviceArea();
   state.chartDirty = true;
   // 运行中：每 3 秒静默自动重连
-  if (state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping') {
+  if (state.mode === 'bt' && state.phase === 'calibrating' || state.phase === 'waiting' || state.phase === 'sleeping') {
     if (reconnectTimer) clearInterval(reconnectTimer);
     reconnectTimer = setInterval(() => {
       if (state.btConnected) { clearInterval(reconnectTimer); reconnectTimer = null; return; }
@@ -1042,6 +1042,7 @@ function onHRValue(e) {
   let parsed;
   try { parsed = parseHR(data); } catch (_) { return; }
   if (parsed.hr < 35 || parsed.hr > 210) return;
+  if (state.mode !== 'bt') return;
   state.lastHR = parsed.hr;
   if (parsed.rrPresent && parsed.rrIntervals.length) {
     state.rrBuffer = state.rrBuffer.concat(parsed.rrIntervals).slice(-32);
